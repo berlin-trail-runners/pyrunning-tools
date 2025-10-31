@@ -1,231 +1,320 @@
-# Garmin Data Analysis Tool - Implementation TODO
+# Advanced GPX Analysis Integration - Implementation TODO
 
-## Phase 1: Core Infrastructure Setup
+## Phase 1: Core Module Setup and Refactoring
 
-### 1. Project Structure & Dependencies
-- [ ] Create new module directories (`garmin/`, `analysis/`, `visualization/`, `cli/`)
-- [ ] Create output directory structure and update `.gitignore`:
-  - [ ] Add `output/` directory with subdirectories
-  - [ ] Update `.gitignore` to exclude `output/` folder
-- [ ] Update `requirements.txt` with new dependencies:
-  - `garminconnect` for Garmin Connect API access
-  - `matplotlib` and/or `plotly` for visualizations
-  - `pandas` for data manipulation
-  - `numpy` for numerical computations
-  - `python-dotenv` for environment variables
-  - `click` for CLI interface
-- [ ] Update `setup.py` to include new modules and dependencies
-- [ ] Create `__init__.py` files for all new modules
+### 1.1 Create New Module Structure
+- [ ] Create `berlin_trail_runners/route_planning/` directory
+  - [ ] `__init__.py`
+  - [ ] `section_analyzer.py`
+  - [ ] `route_comparator.py` 
+  - [ ] `pace_calculator.py`
+- [ ] Create `berlin_trail_runners/reports/` directory
+  - [ ] `__init__.py`
+  - [ ] `pdf_generator.py`
+  - [ ] `templates.py`
+- [ ] Update `setup.py` to include new dependencies
 
-### 2. Garmin Authentication Module (`garmin/authenticator.py`)
-- [ ] Implement secure credential handling:
-  - [ ] Environment variable support (`GARMIN_EMAIL`, `GARMIN_PASSWORD`)
-  - [ ] Interactive credential prompting as fallback
-  - [ ] Error handling for authentication failures
-- [ ] Create `GarminAuthenticator` class based on provided example code
-- [ ] Implement session management and reconnection logic
-- [ ] Add logging for authentication events (without exposing credentials)
+### 1.2 Dependencies Management
+- [ ] Add required dependencies to `setup.py`:
+  ```python
+  install_requires=[
+      # Existing
+      "gpxpy>=1.5.0",
+      "geopy>=2.3.0", 
+      "python-dateutil>=2.8.0",
+      # New additions
+      "matplotlib>=3.5.0",
+      "pandas>=1.3.0",
+      "numpy>=1.21.0",
+      "reportlab>=3.6.0",
+      "scipy>=1.7.0"
+  ]
+  ```
+- [ ] Add optional dependencies for advanced features:
+  ```python
+  extras_require={
+      "interactive": ["plotly>=5.0.0"],
+      "maps": ["folium>=0.12.0"]
+  }
+  ```
 
-### 3. Data Models (`garmin/models.py`)
-- [ ] Define `RunActivity` data class:
-  - [ ] Basic info: date, name, distance, duration
-  - [ ] Performance: average pace, elevation gain/loss
-  - [ ] Metadata: activity type, start time, weather
-- [ ] Define `ActivityFilter` class for filtering criteria
-- [ ] Create data validation and conversion utilities
+### 1.3 Configuration Management
+- [ ] Create `berlin_trail_runners/config/` directory
+- [ ] Create `AnalysisConfig` dataclass for GPX analysis parameters
+- [ ] Create `ReportConfig` dataclass for PDF generation settings
+- [ ] Create `ComparisonConfig` dataclass for route comparison options
 
-## Phase 2: Data Extraction & Processing
+### 1.4 Core GPX Analysis Module
+- [ ] **File**: `berlin_trail_runners/route_planning/section_analyzer.py`
+- [ ] Extract and refactor `EnhancedGPXSectionAnalyzer` class:
+  - [ ] Split into `GPXLoader` (file parsing)
+  - [ ] Split into `SectionAnalyzer` (section analysis logic)
+  - [ ] Split into `ClimbDetector` (climb identification)
+  - [ ] Split into `ElevationProcessor` (elevation smoothing/processing)
+- [ ] Standardize method names:
+  - [ ] `analyze_gpx_with_stops()` → `analyze_route_sections()`
+  - [ ] `generate_sections_pdf()` → `generate_section_analysis()`
+- [ ] Add comprehensive type hints
+- [ ] Add input validation for all parameters
+- [ ] Add proper error handling with custom exceptions
 
-### 4. Garmin Data Extractor (`garmin/data_extractor.py`)
-- [ ] Implement `GarminDataExtractor` class:
-  - [ ] `get_activities_by_date_range(start_date, end_date)` method
-  - [ ] `filter_activities_by_type(activities, activity_types)` method
-  - [ ] `extract_run_metrics(activity)` method for detailed analysis
-- [ ] Add activity type detection and filtering:
-  - [ ] Trail running identification
-  - [ ] Road running identification  
-  - [ ] Mixed terrain categorization
-- [ ] Implement data caching for improved performance
-- [ ] Add progress indicators for long data extractions
+## Phase 2: Advanced Pace Calculations
 
-### 5. Performance Metrics (`analysis/metrics.py`)
-- [ ] Implement elevation coefficient calculation:
-  - [ ] Formula: `elevation_coefficient = (total_ascent + total_descent) / total_distance`
-  - [ ] Handle edge cases (zero distance, missing elevation data)
-- [ ] Create pace analysis utilities:
-  - [ ] Average pace calculation with outlier handling
-  - [ ] Pace zone categorization
-  - [ ] Pace consistency metrics
-- [ ] Add distance categorization logic (short/medium/long runs)
+### 2.1 Enhanced Pace Calculator
+- [ ] **File**: `berlin_trail_runners/route_planning/pace_calculator.py`
+- [ ] Extract Strava-like pace algorithm from provided code
+- [ ] Create `GradientPaceCalculator` class:
+  - [ ] `calculate_segment_pace(gradient_percent, base_pace)` 
+  - [ ] `calculate_route_pace(elevation_profile, base_pace)`
+  - [ ] `calculate_section_pace(section_data, base_pace)`
+- [ ] Add configurable pace adjustment parameters:
+  - [ ] Uphill penalty rates (adjustable per gradient range)
+  - [ ] Downhill benefit rates (with safety limits)
+  - [ ] Maximum/minimum pace bounds
+- [ ] Integrate with existing `PaceStrategy` class:
+  - [ ] Add `use_gradient_adjustment` parameter
+  - [ ] Enhance `_calculate_pace_factor()` with gradient-based logic
+  - [ ] Maintain backward compatibility
 
-## Phase 3: Analysis Engine
+### 2.2 Integration with Existing Pace Strategy
+- [ ] **File**: `berlin_trail_runners/pace_strategy.py`
+- [ ] Add import for new `GradientPaceCalculator`
+- [ ] Add `gradient_adjustment` parameter to `PaceStrategy` constructor
+- [ ] Enhance `calculate_race_plan()` method:
+  - [ ] Add optional gradient-based pace calculation
+  - [ ] Preserve existing functionality as default
+- [ ] Update `MultiGoalPaceStrategy` to use new calculator
+- [ ] Add comprehensive tests for enhanced functionality
 
-### 6. Performance Analyzer (`analysis/performance_analyzer.py`)
-- [ ] Implement `PerformanceAnalyzer` class:
-  - [ ] `analyze_pace_elevation_relationship(activities)` method
-  - [ ] `generate_performance_summary(activities)` method
-  - [ ] `detect_performance_trends(activities)` method
-- [ ] Add statistical analysis:
-  - [ ] Correlation calculations (pace vs elevation, distance vs pace)
-  - [ ] Performance trend detection over time
-  - [ ] Outlier identification
-- [ ] Implement data aggregation for different time periods (weekly, monthly)
+## Phase 3: Route Comparison System
 
-## Phase 4: Visualization Engine
+### 3.1 Route Comparator Module
+- [ ] **File**: `berlin_trail_runners/route_planning/route_comparator.py`
+- [ ] Refactor `GPXRouteComparator` class:
+  - [ ] Extract `RouteLoader` for individual route processing
+  - [ ] Extract `RouteMetrics` for statistics calculation
+  - [ ] Extract `ComparisonEngine` for analysis logic
+- [ ] Standardize route data format:
+  - [ ] Create `RouteData` dataclass
+  - [ ] Ensure consistent elevation handling
+  - [ ] Standardize distance units (kilometers)
+- [ ] Add advanced comparison features:
+  - [ ] Route similarity scoring
+  - [ ] Difficulty rating calculation
+  - [ ] Optimal route recommendation
 
-### 7. Chart Generation (`visualization/plotters.py`)
-- [ ] Implement `PerformancePlotter` class:
-  - [ ] `create_pace_elevation_scatter()` method for main visualization
-  - [ ] `create_pace_trend_chart()` method for time series
-  - [ ] `create_distance_distribution()` method for activity overview
-- [ ] Configure scatter plot specifications:
-  - [ ] X-axis: Average pace (min/km or min/mile)
-  - [ ] Y-axis: Elevation coefficient ((total_ascent + total_descent) / distance in m/km or ft/mile)
-  - [ ] Color scale: Distance (gradient from short to long runs)
-  - [ ] Size/opacity: Optional secondary metrics
-- [ ] Add interactive features:
-  - [ ] Hover tooltips with run details
-  - [ ] Click-to-highlight specific runs
-  - [ ] Zoom and pan capabilities
-- [ ] Implement automatic PNG export functionality (high DPI, 300 DPI minimum)
-- [ ] Create output directory structure (`output/charts/`, `output/data/`, `output/reports/`)
+### 3.2 Enhanced Comparison Analytics
+- [ ] Add statistical analysis functions:
+  - [ ] Route difficulty scoring algorithm
+  - [ ] Elevation profile similarity metrics
+  - [ ] Pace requirement analysis
+- [ ] Add filtering and selection criteria:
+  - [ ] Distance range filtering
+  - [ ] Elevation gain/loss filtering 
+  - [ ] Difficulty level filtering
+- [ ] Add route recommendation engine:
+  - [ ] Based on fitness level
+  - [ ] Based on time constraints
+  - [ ] Based on terrain preferences
 
-### 8. Styling & Themes (`visualization/themes.py`)
-- [ ] Create default color schemes:
-  - [ ] Professional theme for presentations
-  - [ ] High-contrast theme for accessibility
-  - [ ] Dark theme for screen viewing
-- [ ] Implement customizable styling options:
-  - [ ] Font choices and sizing
-  - [ ] Color palette selection
-  - [ ] Chart dimensions and DPI settings
-- [ ] Add branding options for personal use
+## Phase 4: Visualization Enhancement
 
-## Phase 5: Command Line Interface
+### 4.1 GPX-Specific Plotters
+- [ ] **File**: `berlin_trail_runners/visualization/gpx_plotters.py`
+- [ ] Create `GPXPlotter` class extending existing theming:
+  - [ ] `create_elevation_profile()` - single route elevation
+  - [ ] `create_section_comparison()` - section-by-section analysis
+  - [ ] `create_route_comparison()` - multi-route overlay
+  - [ ] `create_climb_analysis()` - climb-focused visualization
+- [ ] Integrate with existing `ChartTheme` system
+- [ ] Add GPX-specific color schemes and styling
+- [ ] Add interactive features (hover tooltips, zoom capabilities)
 
-### 9. CLI Implementation (`cli/garmin_analysis.py`)
-- [ ] Create main CLI application using `click`:
-  - [ ] `--days` parameter for date range (default: 30)
-  - [ ] `--type` parameter for activity filtering (trail/road/all)
-  - [ ] `--min-distance` and `--max-distance` for distance filtering
-  - [ ] `--interactive` flag for interactive plotting (still exports PNG)
-  - [ ] `--output-dir` for specifying custom output directory (default: `output/`)
-- [ ] Add configuration file support (YAML/JSON)
-- [ ] Implement verbose logging and progress indicators
-- [ ] Create help documentation and usage examples
+### 4.2 Enhanced Visualization Features  
+- [ ] Add elevation gradient visualization (color-coded steepness)
+- [ ] Add pace projection overlay on elevation profiles
+- [ ] Add waypoint/aid station markers on charts
+- [ ] Add customizable chart layouts (single page vs multi-page)
+- [ ] Integrate with existing `PerformancePlotter` for combined analysis
 
-### 10. Main Analysis Orchestrator
-- [ ] Create main analysis workflow:
-  1. [ ] Authenticate with Garmin Connect
-  2. [ ] Extract activities based on filters
-  3. [ ] Process and analyze performance data
-  4. [ ] Generate visualizations
-  5. [ ] Export results and charts
-- [ ] Add error handling and recovery mechanisms
-- [ ] Implement data validation at each step
+## Phase 5: PDF Report Generation
 
-## Phase 6: Documentation & Examples
+### 5.1 PDF Generation System
+- [ ] **File**: `berlin_trail_runners/reports/pdf_generator.py`
+- [ ] Create `PDFReportGenerator` class:
+  - [ ] `create_section_report()` - section analysis PDF
+  - [ ] `create_comparison_report()` - route comparison PDF
+  - [ ] `create_training_plan_report()` - enhanced race planning PDF
+- [ ] Add configurable report templates:
+  - [ ] Professional template (clean, minimal)
+  - [ ] Detailed template (comprehensive data)
+  - [ ] Training template (focused on pace planning)
 
-### 11. Documentation
-- [ ] Update main `README.md` with Garmin analysis features
-- [ ] Create detailed usage guide in `docs/USAGE.md`
-- [ ] Add API documentation for each module
-- [ ] Create troubleshooting guide for common issues
+### 5.2 Report Template System
+- [ ] **File**: `berlin_trail_runners/reports/templates.py`
+- [ ] Create `ReportTemplate` base class
+- [ ] Create specific template implementations:
+  - [ ] `SectionAnalysisTemplate`
+  - [ ] `RouteComparisonTemplate`
+  - [ ] `TrainingPlanTemplate`
+- [ ] Add customizable elements:
+  - [ ] Logo/header customization
+  - [ ] Color scheme options
+  - [ ] Layout variations
+- [ ] Integration with existing chart generation
 
-### 12. Example Scripts & Data
-- [ ] Create `examples/` directory with sample scripts:
-  - [ ] `basic_analysis.py` - Simple usage example
-  - [ ] `advanced_filtering.py` - Complex filtering scenarios
-  - [ ] `custom_visualization.py` - Chart customization examples
-- [ ] Add sample data files (anonymized) for testing
-- [ ] Create Jupyter notebook with analysis walkthrough
+## Phase 6: CLI Integration
 
-## Phase 7: Testing & Quality Assurance
+### 6.1 New GPX Analysis CLI
+- [ ] **File**: `berlin_trail_runners/cli/gpx_analysis.py`
+- [ ] Create comprehensive CLI interface:
+  ```bash
+  # Section analysis
+  python -m berlin_trail_runners.cli.gpx_analysis section-analyze \
+    --gpx-file route.gpx \
+    --stops 10.5,20.2,35.8 \
+    --base-pace 6:30 \
+    --output analysis_report.pdf
+  
+  # Route comparison  
+  python -m berlin_trail_runners.cli.gpx_analysis compare \
+    --routes route1.gpx,route2.gpx,route3.gpx \
+    --output comparison.pdf \
+    --max-distance 50
+  
+  # Enhanced race planning
+  python -m berlin_trail_runners.cli.gpx_analysis race-plan \
+    --gpx-file route.gpx \
+    --aid-stations aid_stations.json \
+    --target-time 8:30:00 \
+    --strategy -0.2 \
+    --output race_plan.pdf
+  ```
 
-### 13. Unit Tests
-- [ ] Create test suite for each module:
-  - [ ] Authentication tests (mocked API calls)
-  - [ ] Data extraction tests with sample data
-  - [ ] Metrics calculation tests with known inputs
-  - [ ] Visualization tests (chart generation)
-- [ ] Add integration tests for complete workflows
-- [ ] Implement CI/CD pipeline for automated testing
+### 6.2 Enhanced Existing CLI
+- [ ] **File**: `berlin_trail_runners/cli/garmin_analysis.py`
+- [ ] Add GPX integration options:
+  - [ ] `--include-route-analysis` for combined Garmin + GPX reports
+  - [ ] `--route-comparison` for comparing activities against planned routes
+- [ ] Add cross-platform compatibility checks
+- [ ] Improve error messages and user guidance
 
-### 14. Error Handling & Validation
-- [ ] Add comprehensive error handling:
-  - [ ] Network connectivity issues
-  - [ ] Invalid credentials
-  - [ ] Missing or corrupt data
-  - [ ] Export permission errors
-- [ ] Implement data validation at all input points
-- [ ] Add graceful degradation for partial data
+## Phase 7: Testing and Documentation
 
-## Phase 8: Security & Privacy
+### 7.1 Comprehensive Testing
+- [ ] Create test GPX files for various scenarios:
+  - [ ] Simple flat route
+  - [ ] Mountain trail with significant elevation
+  - [ ] Urban route with mixed terrain
+  - [ ] Ultra-long route (>100km)
+  - [ ] Route with GPS anomalies/errors
+- [ ] Unit tests for all new modules:
+  - [ ] `test_section_analyzer.py` (>90% coverage)
+  - [ ] `test_route_comparator.py` (>90% coverage) 
+  - [ ] `test_pace_calculator.py` (>90% coverage)
+  - [ ] `test_pdf_generator.py` (>85% coverage)
+  - [ ] `test_gpx_plotters.py` (>85% coverage)
+- [ ] Integration tests:
+  - [ ] End-to-end GPX analysis workflow
+  - [ ] CLI command integration
+  - [ ] Garmin + GPX combined analysis
+- [ ] Performance benchmarks:
+  - [ ] Large GPX file processing times
+  - [ ] Memory usage optimization
+  - [ ] PDF generation performance
 
-### 15. Security Implementation
-- [ ] Implement secure credential storage options:
-  - [ ] System keyring integration
-  - [ ] Encrypted local credential cache
-  - [ ] Clear security warnings in documentation
-- [ ] Add data privacy controls:
-  - [ ] Local-only processing guarantees
-  - [ ] Optional data export for user control
-  - [ ] Clear data retention policies
+### 7.2 Documentation
+- [ ] API documentation for all new modules
+- [ ] Usage examples and tutorials:
+  - [ ] "Getting Started with GPX Analysis"
+  - [ ] "Advanced Route Comparison Techniques"
+  - [ ] "Creating Custom Pace Strategies"
+  - [ ] "Generating Professional Race Reports"
+- [ ] Update existing README.md with new capabilities
+- [ ] Create separate documentation for:
+  - [ ] Pace calculation algorithms
+  - [ ] GPX file format requirements
+  - [ ] Troubleshooting guide
 
-### 16. Privacy Documentation
-- [ ] Create privacy policy documentation
-- [ ] Add data usage transparency
-- [ ] Provide data deletion instructions
-- [ ] Include third-party service notices (Garmin Connect)
+## Phase 8: Quality Assurance and Optimization
 
-## Phase 9: Performance & Optimization
+### 8.1 Code Quality
+- [ ] Comprehensive code review checklist
+- [ ] Type checking with mypy (100% coverage for public APIs)
+- [ ] Linting with flake8/black formatting
+- [ ] Security audit for file handling
+- [ ] Memory leak testing for large files
 
-### 17. Performance Optimization
-- [ ] Implement data caching mechanisms:
-  - [ ] Activity data caching to reduce API calls
-  - [ ] Processed metrics caching
-  - [ ] Chart caching for repeated requests
-- [ ] Add batch processing for large datasets
-- [ ] Optimize memory usage for large activity collections
-- [ ] Add progress tracking for long operations
+### 8.2 Performance Optimization
+- [ ] Profile GPX parsing for large files
+- [ ] Optimize elevation smoothing algorithms
+- [ ] Implement optional data sampling for very large routes
+- [ ] Add progress indicators for long-running operations
+- [ ] Memory-efficient PDF generation for large reports
 
-### 18. Scalability Considerations
-- [ ] Design for handling thousands of activities
-- [ ] Implement incremental data updates
-- [ ] Add data archiving options for long-term storage
-- [ ] Consider database integration for large datasets
+### 8.3 User Experience
+- [ ] Add helpful error messages with suggestions
+- [ ] Implement input validation with clear feedback
+- [ ] Add progress bars for long operations
+- [ ] Create example configuration files
+- [ ] Add command auto-completion support
 
-## Phase 10: Release Preparation
+## Phase 9: Advanced Features (Future Enhancement)
 
-### 19. Final Integration
-- [ ] Integrate all modules into main package
-- [ ] Update package metadata and versioning
-- [ ] Create comprehensive changelog
-- [ ] Finalize documentation and examples
+### 9.1 Route Library Management
+- [ ] Create `berlin_trail_runners/route_library/` module
+- [ ] Add route storage and retrieval system
+- [ ] Add route tagging and categorization
+- [ ] Add route sharing and export capabilities
 
-### 20. GitHub Repository Preparation
-- [ ] Set up proper repository structure
-- [ ] Create detailed README with screenshots
-- [ ] Add contribution guidelines
-- [ ] Set up issue templates and labels
-- [ ] Create release workflow and tags
+### 9.2 Training Integration
+- [ ] Connect GPX route analysis with Garmin activity data
+- [ ] Add progressive performance tracking on same routes
+- [ ] Add training plan generation based on route requirements
+- [ ] Add recovery time estimation based on route difficulty
 
-## Suggested Implementation Order
+### 9.3 Interactive Features
+- [ ] Add web-based route visualization (with folium)
+- [ ] Add interactive pace calculator
+- [ ] Add real-time GPS tracking integration
+- [ ] Add mobile-friendly report formats
 
-1. **Start with authentication and basic data extraction** (Items 2, 3, 4)
-2. **Implement core metrics and analysis** (Items 5, 6)
-3. **Create basic visualization** (Items 7, 8)
-4. **Build CLI interface** (Item 9, 10)
-5. **Add documentation and examples** (Items 11, 12)
-6. **Implement testing and security** (Items 13, 14, 15, 16)
-7. **Optimize and prepare for release** (Items 17, 18, 19, 20)
+## Implementation Order
 
-## Estimated Timeline
+### Sprint 1 (Weeks 1-2): Foundation
+- Complete Phase 1 (Module Setup) and Phase 2 (Pace Calculations)
+- Basic functionality working with existing codebase
 
-- **Phase 1-2**: 2-3 days (Infrastructure & Data Extraction)
-- **Phase 3-4**: 2-3 days (Analysis & Visualization)
-- **Phase 5**: 1-2 days (CLI Implementation)
-- **Phase 6-7**: 1-2 days (Documentation & Testing)
-- **Phase 8-10**: 1-2 days (Security, Optimization & Release)
+### Sprint 2 (Weeks 3-4): Core Features  
+- Complete Phase 3 (Route Comparison) and Phase 4 (Visualization)
+- Full GPX analysis capability
 
-**Total Estimated Time**: 7-12 days of development work
+### Sprint 3 (Weeks 5-6): Reports and CLI
+- Complete Phase 5 (PDF Reports) and Phase 6 (CLI Integration) 
+- Professional-quality output and user interface
+
+### Sprint 4 (Weeks 7-8): Quality and Testing
+- Complete Phase 7 (Testing) and Phase 8 (Quality Assurance)
+- Production-ready code with comprehensive testing
+
+### Sprint 5+ (Future): Advanced Features
+- Phase 9 enhancements based on user feedback and requirements
+
+## Success Criteria
+
+### Technical
+- [ ] All existing functionality continues to work unchanged
+- [ ] New GPX analysis features integrate seamlessly
+- [ ] >90% test coverage for all new code
+- [ ] Performance meets benchmarks (analyze 100km route in <30 seconds)
+
+### User Experience
+- [ ] Clear, intuitive CLI commands
+- [ ] Professional-quality PDF reports
+- [ ] Helpful error messages and guidance
+- [ ] Comprehensive documentation with examples
+
+### Integration
+- [ ] Smooth workflow between Garmin analysis and GPX planning
+- [ ] Consistent visual styling across all outputs
+- [ ] Backward compatibility with existing user workflows
